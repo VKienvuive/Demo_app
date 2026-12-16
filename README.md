@@ -110,7 +110,7 @@ Laptop-Energy-Monitor/
 ### 2. Clone repository
 
 ```bash
-git clone https://github.com/your-username/Laptop-Energy-Monitor.git
+git clone https://github.com/VKienvuive/Laptop-Energy-Monitor.git
 ```
 
 Truy cập thư mục dự án:

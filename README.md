@@ -24,7 +24,8 @@
 
 - Windows, do chức năng nhận diện CPU và đọc báo cáo pin sử dụng PowerShell và `powercfg`.
 - Python 3.
-
+## link github 
+https://github.com/VKienvuive/Demo_app
 ## Cài đặt và chạy
 
 Giải nén và mở terminal trong thư mục Demo_app chứa main.py.
@@ -67,9 +68,8 @@ Demo_app/
 ├── requirements.txt
 ├── .gitignore
 ├── README.md
-└── assets/
 ```
 
 ## Tác giả
-
+Vũ Trung Kiên
 Dự án cá nhân – Laptop Energy Monitor.

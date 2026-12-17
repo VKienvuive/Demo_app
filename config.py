@@ -22,10 +22,5 @@ BANG_CONG_SUAT_CPU = {
 trang_thai = {
     "cong_suat_tdp": 45,
     "ten_cpu": "Chưa xác định",
-    "quy_tac_cpu": "Dùng mức dự phòng 45 W",
-    "phan_tram": 0,
-    "cong_suat": 0,
-    "dang_sac": True,
-    "co_pin": False,
     "da_canh_bao": False,
 }

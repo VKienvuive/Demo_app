@@ -1,35 +1,33 @@
 import math, shutil, sqlite3
 from datetime import datetime
 from config import TEP_CSDL, DINH_DANG_TG, NGUONG_NGAT_QUANG, NGUONG_PIN_YEU
+from contextlib import closing
+
+def execute(sql, params=()):
+    with closing(sqlite3.connect(TEP_CSDL)) as db, db:
+        return db.execute(sql, params).fetchall()
 
 def init_db():
-    with sqlite3.connect(TEP_CSDL) as ket_noi:
-        ket_noi.execute("CREATE TABLE IF NOT EXISTS history (time TEXT, battery REAL, watt REAL, plugged INTEGER)")
+    execute("CREATE TABLE IF NOT EXISTS history (time TEXT, battery REAL, watt REAL, plugged INTEGER)")
 
 def log_row(phan_tram, cong_suat, dang_sac):
-    with sqlite3.connect(TEP_CSDL) as ket_noi:
-        ket_noi.execute(
-            "INSERT INTO history (time, battery, watt, plugged) VALUES (?, ?, ?, ?)",
-            (datetime.now().strftime(DINH_DANG_TG), phan_tram, cong_suat, int(dang_sac))
-        )
+    thoi_gian = datetime.now().strftime(DINH_DANG_TG)
+    execute("INSERT INTO history (time, battery, watt, plugged) VALUES (?, ?, ?, ?)",
+            (thoi_gian, phan_tram, cong_suat, int(dang_sac)))
+
+def read_days():
+    return [row[0] for row in execute("SELECT DISTINCT substr(time, 1, 10) FROM history ORDER BY 1 DESC")]
 
 def read_rows(ngay=None):
-    with sqlite3.connect(TEP_CSDL) as ket_noi:
-        if ngay:
-            du_lieu = ket_noi.execute(
-                "SELECT time, battery, watt, plugged FROM history WHERE substr(time, 1, 10) = ? ORDER BY time",
-                (ngay,)
-            ).fetchall()
-        else:
-            du_lieu = ket_noi.execute("SELECT time, battery, watt, plugged FROM history ORDER BY time").fetchall()
-    return [
-        (datetime.strptime(thoi_gian, DINH_DANG_TG), phan_tram, cong_suat, bool(dang_sac))
-        for thoi_gian, phan_tram, cong_suat, dang_sac in du_lieu
-    ]
+    sql = "SELECT time, battery, watt, plugged FROM history"
+    if ngay:
+        rows = execute(sql + " WHERE substr(time, 1, 10) = ? ORDER BY time, rowid", (ngay,))
+    else:
+        rows = execute(sql + " ORDER BY time DESC, rowid DESC LIMIT 500")
+    return [(datetime.strptime(t, DINH_DANG_TG), pin, watt, bool(sac)) for t, pin, watt, sac in rows]
 
 def clear_rows():
-    with sqlite3.connect(TEP_CSDL) as ket_noi:
-        ket_noi.execute("DELETE FROM history")
+    execute("DELETE FROM history")
 
 def copy_db(duong_dan_dich):
     shutil.copy2(TEP_CSDL, duong_dan_dich)

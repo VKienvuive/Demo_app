@@ -6,36 +6,29 @@ from config import MAU_NEN_CHINH, MAU_NEN_TAB, NGUONG_PIN_YEU, trang_thai
 from database import init_db, log_row
 from hardware import detect_cpu_power
 from tabs import (build_monitor, update_monitor, build_health,
-                  build_history, load_history, build_stats, load_days)
+                  build_history, build_stats)
 from ui_widgets import label
-
-cua_so = nhan_trang_thai = khung_tab = None
-
-def on_tab(su_kien=None):
-    chi_so_tab = khung_tab.index("current")
-    if chi_so_tab == 2:
-        load_history()
-    elif chi_so_tab == 3:
-        load_days()
 
 def tick():
     cua_so.after(2000, tick)
-    thong_tin_pin = psutil.sensors_battery()
-    phan_tram_cpu = psutil.cpu_percent()
-    trang_thai["co_pin"] = thong_tin_pin is not None
-    trang_thai["cong_suat"] = round(8 + phan_tram_cpu / 100 * (trang_thai["cong_suat_tdp"] - 8), 1)
-    thoi_gian_con = "Không có pin"
-    if thong_tin_pin:
-        trang_thai["phan_tram"] = round(thong_tin_pin.percent, 1)
-        trang_thai["dang_sac"] = thong_tin_pin.power_plugged is not False
-        thoi_gian_con = "Đang cắm sạc" if trang_thai["dang_sac"] else (
-            f"{thong_tin_pin.secsleft // 3600}h {thong_tin_pin.secsleft % 3600 // 60}m"
-            if thong_tin_pin.secsleft > 0 else "Đang tính..."
-        )
+    pin = psutil.sensors_battery()
+    cpu = psutil.cpu_percent()
+    co_pin = trang_thai["co_pin"] = pin is not None
+    trang_thai["cong_suat"] = round(8 + cpu / 100 * (trang_thai["cong_suat_tdp"] - 8), 1)
+    trang_thai["phan_tram"] = round(pin.percent, 1) if pin else 0
+    trang_thai["dang_sac"] = co_pin and pin.power_plugged is not False
+    pin_yeu = co_pin and not trang_thai["dang_sac"] and trang_thai["phan_tram"] <= NGUONG_PIN_YEU
 
-    pin_yeu = trang_thai["co_pin"] and not trang_thai["dang_sac"] and trang_thai["phan_tram"] <= NGUONG_PIN_YEU
-    update_monitor(thong_tin_pin is not None, thoi_gian_con, phan_tram_cpu, psutil.virtual_memory().percent, pin_yeu)
-    nhan_trang_thai.config(text="⚡ Đang cắm sạc" if trang_thai["dang_sac"] else "🔋 Đang dùng pin")
+    if not co_pin:
+        status = con_lai = "Không có pin"
+    elif trang_thai["dang_sac"]:
+        status, con_lai = "⚡ Đang cắm sạc", "Đang cắm sạc"
+    else:
+        status = "🔋 Đang dùng pin"
+        gio, phut = divmod(pin.secsleft // 60, 60)
+        con_lai = f"{gio}h {phut}m" if pin.secsleft > 0 else "Đang tính..."
+    update_monitor(con_lai, cpu, psutil.virtual_memory().percent, pin_yeu)
+    nhan_trang_thai.config(text=status)
 
     canh_bao_dau = pin_yeu and not trang_thai["da_canh_bao"]
     trang_thai["da_canh_bao"] = pin_yeu
@@ -48,7 +41,7 @@ def log():
         log_row(trang_thai["phan_tram"], trang_thai["cong_suat"], trang_thai["dang_sac"])
 
 def main():
-    global cua_so, nhan_trang_thai, khung_tab
+    global cua_so, nhan_trang_thai
     detect_cpu_power()
     init_db()
     cua_so = tk.Tk()
@@ -59,12 +52,10 @@ def main():
     ttk.Style(cua_so).theme_use("clam")
     thanh_tieu_de = tk.Frame(cua_so, bg=MAU_NEN_CHINH)
     thanh_tieu_de.pack(fill="x", padx=20, pady=12)
-    label(thanh_tieu_de, "⚡ Giám sát & phân tích điện năng", 16, "white", True).pack(side="left")
-    nhan_trang_thai = label(thanh_tieu_de, "", 11, "#93c5fd", True)
-    nhan_trang_thai.pack(side="right")
-    label(
-        cua_so, f"CPU: {trang_thai['ten_cpu']} | {trang_thai['quy_tac_cpu']}", 9, "#93c5fd"
-    ).pack(anchor="w", padx=22, pady=(0, 6))
+    label(thanh_tieu_de, "⚡ Giám sát & phân tích điện năng", 16, "white", True, side="left")
+    nhan_trang_thai = label(thanh_tieu_de, "", 11, "#93c5fd", True, side="right")
+    cpu_info = f"CPU: {trang_thai['ten_cpu']} | {trang_thai['quy_tac_cpu']}"
+    label(cua_so, cpu_info, 9, "#93c5fd", padx=22, pady=(0, 6))
 
     khung_tab = ttk.Notebook(cua_so)
     khung_tab.pack(fill="both", expand=True, padx=12, pady=(0, 12))
@@ -77,7 +68,6 @@ def main():
         trang_tab = tk.Frame(khung_tab, bg=MAU_NEN_TAB)
         khung_tab.add(trang_tab, text=ten_tab)
         ham_dung_tab(trang_tab)
-    khung_tab.bind("<<NotebookTabChanged>>", on_tab)
     tick()
     log()
     cua_so.mainloop()
